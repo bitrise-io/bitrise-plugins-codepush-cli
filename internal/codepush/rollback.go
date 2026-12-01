@@ -10,7 +10,7 @@ import (
 )
 
 // Rollback executes the rollback workflow: validate, resolve deployment,
-// optionally resolve target label to update ID, call API, export summary.
+// optionally resolve target label to update ID, call API, wait until processed, export summary.
 func Rollback(ctx context.Context, client Client, opts *RollbackOptions, out *output.Writer) (*RollbackResult, error) {
 	if err := validateRollbackOptions(opts); err != nil {
 		return nil, err
@@ -39,11 +39,16 @@ func Rollback(ctx context.Context, client Client, opts *RollbackOptions, out *ou
 	}
 	step.Done()
 
+	pkg, err = waitForCopy(ctx, client, pkg.ID, DefaultPollConfig, out)
+	if err != nil {
+		return nil, err
+	}
+
 	result := &RollbackResult{
 		UpdateID:     pkg.ID,
 		AppID:        opts.AppID,
 		DeploymentID: deploymentID,
-		Label:        pkg.Label,
+		Label:        pkg.UpdateVersion,
 		AppVersion:   pkg.AppVersion,
 	}
 
@@ -88,4 +93,22 @@ func resolveUpdateLabel(ctx context.Context, client updateLister, deploymentID, 
 
 	step.Cancel()
 	return "", fmt.Errorf("release label %q not found in deployment: check the label or omit --target-release to rollback to the previous release", label)
+}
+
+// waitForCopy waits until a promoted or rolled-back copy is processed, then
+// reads it back for its update_version.
+func waitForCopy(ctx context.Context, client Client, updateID string, cfg PollConfig, out *output.Writer) (*Update, error) {
+	err := out.Indeterminate("Processing update", func() error {
+		_, pollErr := pollStatus(ctx, client, updateID, cfg)
+		return pollErr
+	})
+	if err != nil {
+		return nil, fmt.Errorf("update %s was created, but waiting for it failed: %w", updateID, err)
+	}
+
+	pkg, err := client.GetUpdate(ctx, updateID)
+	if err != nil {
+		return nil, fmt.Errorf("update %s was processed, but reading it back failed: %w", updateID, err)
+	}
+	return pkg, nil
 }

@@ -19,11 +19,10 @@ func TestPromote(t *testing.T) {
 			promoteFunc: func(deploymentID string, req PromoteRequest) (*Update, error) {
 				capturedReq = req
 				capturedSourceDepID = deploymentID
-				return &Update{
-					ID:         "pkg-promoted",
-					Label:      "v1",
-					AppVersion: "2.0.0",
-				}, nil
+				return &Update{ID: "pkg-promoted", AppVersion: "2.0.0"}, nil
+			},
+			getUpdateFunc: func(updateID string) (*Update, error) {
+				return &Update{ID: updateID, UpdateVersion: "v7", AppVersion: "2.0.0"}, nil
 			},
 		}
 
@@ -38,6 +37,7 @@ func TestPromote(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, "pkg-promoted", result.UpdateID)
+		assert.Equal(t, "v7", result.Label)
 		assert.Equal(t, "00000000-0000-0000-0000-000000000001", capturedSourceDepID)
 		assert.Equal(t, "00000000-0000-0000-0000-000000000002", capturedReq.TargetDeploymentID)
 	})
@@ -171,7 +171,10 @@ func TestPromote(t *testing.T) {
 
 		client := &mockClient{
 			promoteFunc: func(deploymentID string, req PromoteRequest) (*Update, error) {
-				return &Update{ID: "pkg-promo", Label: "v1", AppVersion: "2.0.0"}, nil
+				return &Update{ID: "pkg-promo", AppVersion: "2.0.0"}, nil
+			},
+			getUpdateFunc: func(updateID string) (*Update, error) {
+				return &Update{ID: updateID, UpdateVersion: "v3", AppVersion: "2.0.0"}, nil
 			},
 		}
 
@@ -190,8 +193,33 @@ func TestPromote(t *testing.T) {
 		require.NoError(t, err)
 
 		content := string(data)
-		assert.Contains(t, content, `"label": "v1"`)
+		assert.Contains(t, content, `"label": "v3"`)
 		assert.Contains(t, content, `"dest_deployment_id"`)
+	})
+
+	t.Run("fails without exporting a summary when processing the copy fails", func(t *testing.T) {
+		deployDir := t.TempDir()
+		t.Setenv("BITRISE_DEPLOY_DIR", deployDir)
+
+		client := &mockClient{
+			promoteFunc: func(deploymentID string, req PromoteRequest) (*Update, error) {
+				return &Update{ID: "pkg-promoted"}, nil
+			},
+			getUpdateStatusFunc: func(updateID string) (*UpdateStatus, error) {
+				return &UpdateStatus{UpdateID: updateID, Status: StatusProcessedError, StatusReason: "copy failed"}, nil
+			},
+		}
+
+		opts := &PromoteOptions{
+			AppID:              "app-123",
+			SourceDeploymentID: "00000000-0000-0000-0000-000000000001",
+			DestDeploymentID:   "00000000-0000-0000-0000-000000000002",
+			Token:              "test-token",
+		}
+
+		_, err := Promote(context.Background(), client, opts, testOut)
+		assert.NoFileExists(t, filepath.Join(deployDir, "codepush-promote-summary.json"))
+		assert.EqualError(t, err, "update pkg-promoted was created, but waiting for it failed: update processing failed: copy failed")
 	})
 }
 
