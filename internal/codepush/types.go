@@ -202,6 +202,14 @@ type Update struct {
 	UpdatedBy     *UpdateCreator `json:"updated_by,omitempty"`
 }
 
+// DisplayLabel returns the "vN" label, or the update ID until the server assigns one.
+func (u *Update) DisplayLabel() string {
+	if u.UpdateVersion != "" {
+		return u.UpdateVersion
+	}
+	return u.ID
+}
+
 // UpdateListResponse wraps the list updates API response.
 type UpdateListResponse struct {
 	Items []Update `json:"items"`

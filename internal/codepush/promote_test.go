@@ -77,8 +77,8 @@ func TestPromote(t *testing.T) {
 		client := &mockClient{
 			listUpdatesFunc: func(deploymentID string) ([]Update, error) {
 				return []Update{
-					{ID: "pkg-1", Label: "v1"},
-					{ID: "pkg-2", Label: "v2"},
+					{ID: "pkg-1", UpdateVersion: "v1"},
+					{ID: "pkg-2", UpdateVersion: "v2"},
 				}, nil
 			},
 			promoteFunc: func(deploymentID string, req PromoteRequest) (*Update, error) {

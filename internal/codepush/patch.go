@@ -44,7 +44,7 @@ func Patch(ctx context.Context, client Client, opts *PatchOptions, out *output.W
 		UpdateID:     pkg.ID,
 		AppID:        opts.AppID,
 		DeploymentID: deploymentID,
-		Label:        pkg.Label,
+		Label:        pkg.UpdateVersion,
 		AppVersion:   pkg.AppVersion,
 		Mandatory:    pkg.Mandatory,
 		Disabled:     pkg.Disabled,
@@ -97,8 +97,8 @@ func ResolveUpdateForPatch(ctx context.Context, client updateLister, deploymentI
 
 	latest := NewestUpdates(updates, 1)[0]
 	step.Done()
-	out.Info("Resolved latest release: %s (%s)", latest.Label, latest.ID)
-	return latest.ID, latest.Label, nil
+	out.Info("Resolved latest release: %s (%s)", latest.DisplayLabel(), latest.ID)
+	return latest.ID, latest.DisplayLabel(), nil
 }
 
 func buildPatchRequest(opts *PatchOptions) (PatchRequest, error) {

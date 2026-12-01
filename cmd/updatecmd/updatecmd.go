@@ -66,7 +66,7 @@ By default shows the latest update. Use --label to specify a version.`,
 			return cmdutil.OutputJSON(pkg)
 		}
 
-		out.Step("Update: %s", pkg.Label)
+		out.Step("Update: %s", pkg.DisplayLabel())
 		pairs := []output.KeyValue{
 			{Key: "ID", Value: pkg.ID},
 			{Key: "App version", Value: pkg.AppVersion},

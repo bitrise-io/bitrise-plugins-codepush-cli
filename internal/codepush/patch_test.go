@@ -18,18 +18,18 @@ func TestPatch(t *testing.T) {
 		client := &mockClient{
 			listUpdatesFunc: func(deploymentID string) ([]Update, error) {
 				return []Update{
-					{ID: "pkg-1", Label: "v1"},
-					{ID: "pkg-2", Label: "v2"},
+					{ID: "pkg-1", UpdateVersion: "v1"},
+					{ID: "pkg-2", UpdateVersion: "v2"},
 				}, nil
 			},
 			patchUpdateFunc: func(updateID string, req PatchRequest) (*Update, error) {
 				capturedReq = req
 				capturedUpdateID = updateID
 				return &Update{
-					ID:        updateID,
-					Label:     "v2",
-					Mandatory: true,
-					Rollout:   50,
+					ID:            updateID,
+					UpdateVersion: "v2",
+					Mandatory:     true,
+					Rollout:       50,
 				}, nil
 			},
 		}
@@ -66,9 +66,9 @@ func TestPatch(t *testing.T) {
 			patchUpdateFunc: func(updateID string, req PatchRequest) (*Update, error) {
 				capturedUpdateID = updateID
 				return &Update{
-					ID:      updateID,
-					Label:   "v3",
-					Rollout: 100,
+					ID:            updateID,
+					UpdateVersion: "v3",
+					Rollout:       100,
 				}, nil
 			},
 		}
@@ -226,10 +226,10 @@ func TestPatch(t *testing.T) {
 			},
 			patchUpdateFunc: func(updateID string, req PatchRequest) (*Update, error) {
 				return &Update{
-					ID:         updateID,
-					Label:      "v1",
-					AppVersion: "1.0.0",
-					Rollout:    50,
+					ID:            updateID,
+					UpdateVersion: "v1",
+					AppVersion:    "1.0.0",
+					Rollout:       50,
 				}, nil
 			},
 		}
@@ -387,8 +387,8 @@ func TestResolveUpdateForPatch(t *testing.T) {
 		client := &mockClient{
 			listUpdatesFunc: func(deploymentID string) ([]Update, error) {
 				return []Update{
-					{ID: "pkg-1", Label: "v1"},
-					{ID: "pkg-2", Label: "v2"},
+					{ID: "pkg-1", UpdateVersion: "v1"},
+					{ID: "pkg-2", UpdateVersion: "v2"},
 				}, nil
 			},
 		}
@@ -404,9 +404,9 @@ func TestResolveUpdateForPatch(t *testing.T) {
 			listUpdatesFunc: func(deploymentID string) ([]Update, error) {
 				// Newest first, like the list API.
 				return []Update{
-					{ID: "pkg-3", Label: "v3", CreatedAt: "2026-09-24T10:42:34.000Z"},
-					{ID: "pkg-2", Label: "v2", CreatedAt: "2026-09-24T10:20:18.000Z"},
-					{ID: "pkg-1", Label: "v1", CreatedAt: "2026-07-30T11:45:38.000Z"},
+					{ID: "pkg-3", UpdateVersion: "v3", CreatedAt: "2026-09-24T10:42:34.000Z"},
+					{ID: "pkg-2", UpdateVersion: "v2", CreatedAt: "2026-09-24T10:20:18.000Z"},
+					{ID: "pkg-1", UpdateVersion: "v1", CreatedAt: "2026-07-30T11:45:38.000Z"},
 				}, nil
 			},
 		}

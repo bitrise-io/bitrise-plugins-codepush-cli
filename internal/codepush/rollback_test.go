@@ -46,9 +46,9 @@ func TestRollback(t *testing.T) {
 		client := &mockClient{
 			listUpdatesFunc: func(deploymentID string) ([]Update, error) {
 				return []Update{
-					{ID: "pkg-1", Label: "v1"},
-					{ID: "pkg-2", Label: "v2"},
-					{ID: "pkg-3", Label: "v3"},
+					{ID: "pkg-1", UpdateVersion: "v1"},
+					{ID: "pkg-2", UpdateVersion: "v2"},
+					{ID: "pkg-3", UpdateVersion: "v3"},
 				}, nil
 			},
 			rollbackFunc: func(deploymentID string, req RollbackRequest) (*Update, error) {
@@ -224,12 +224,12 @@ func TestValidateRollbackOptions(t *testing.T) {
 }
 
 func TestResolveUpdateLabel(t *testing.T) {
-	t.Run("finds matching label", func(t *testing.T) {
+	t.Run("finds matching label or ID", func(t *testing.T) {
 		client := &mockClient{
 			listUpdatesFunc: func(deploymentID string) ([]Update, error) {
 				return []Update{
-					{ID: "pkg-1", Label: "v1"},
-					{ID: "pkg-2", Label: "v2"},
+					{ID: "pkg-1", UpdateVersion: "v1"},
+					{ID: "pkg-2", UpdateVersion: "v2"},
 				}, nil
 			},
 		}
@@ -237,6 +237,10 @@ func TestResolveUpdateLabel(t *testing.T) {
 		id, err := resolveUpdateLabel(context.Background(), client, "dep-456", "v2", testOut)
 		require.NoError(t, err)
 		assert.Equal(t, "pkg-2", id)
+
+		id, err = resolveUpdateLabel(context.Background(), client, "dep-456", "pkg-1", testOut)
+		require.NoError(t, err)
+		assert.Equal(t, "pkg-1", id)
 	})
 
 	t.Run("label not found", func(t *testing.T) {

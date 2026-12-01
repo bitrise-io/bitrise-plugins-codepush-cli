@@ -72,3 +72,20 @@ func TestHeaderMap_UnmarshalJSON_Invalid(t *testing.T) {
 	var resp UploadURLResponse
 	require.Error(t, json.Unmarshal([]byte(data), &resp))
 }
+
+func TestUpdateDisplayLabel(t *testing.T) {
+	tests := []struct {
+		name   string
+		update Update
+		want   string
+	}{
+		{name: "returns update_version when set", update: Update{ID: "pkg-1", UpdateVersion: "v1"}, want: "v1"},
+		{name: "falls back to the ID when update_version is empty", update: Update{ID: "pkg-1"}, want: "pkg-1"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, tc.update.DisplayLabel())
+		})
+	}
+}

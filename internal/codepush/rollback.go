@@ -74,7 +74,7 @@ type updateLister interface {
 	ListUpdates(ctx context.Context, deploymentID string) ([]Update, error)
 }
 
-// resolveUpdateLabel finds an update by its label (e.g. "v3") within a deployment.
+// resolveUpdateLabel finds an update by its label (e.g. "v3") or update ID within a deployment.
 func resolveUpdateLabel(ctx context.Context, client updateLister, deploymentID, label string, out *output.Writer) (string, error) {
 	step := out.StartStep("Resolving release label %q", label)
 	updates, err := client.ListUpdates(ctx, deploymentID)
@@ -84,7 +84,7 @@ func resolveUpdateLabel(ctx context.Context, client updateLister, deploymentID, 
 	}
 
 	for _, u := range updates {
-		if u.Label == label {
+		if u.UpdateVersion == label || u.ID == label {
 			step.Done()
 			out.Info("Resolved to %s", u.ID)
 			return u.ID, nil

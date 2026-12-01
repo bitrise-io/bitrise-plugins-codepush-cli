@@ -157,7 +157,7 @@ var infoCmd = &cobra.Command{
 		if dep.LatestUpdate != nil {
 			out.Step("Latest release")
 			out.Result([]output.KeyValue{
-				{Key: "Label", Value: dep.LatestUpdate.Label},
+				{Key: "Label", Value: dep.LatestUpdate.DisplayLabel()},
 				{Key: "App version", Value: dep.LatestUpdate.AppVersion},
 				{Key: "Mandatory", Value: strconv.FormatBool(dep.LatestUpdate.Mandatory)},
 				{Key: "Rollout", Value: fmt.Sprintf("%g%%", dep.LatestUpdate.Rollout)},
@@ -311,7 +311,7 @@ var historyCmd = &cobra.Command{
 		rows := make([][]string, len(updates))
 		for i, u := range updates {
 			row := []string{
-				u.Label, u.AppVersion, strconv.FormatBool(u.Mandatory),
+				u.DisplayLabel(), u.AppVersion, strconv.FormatBool(u.Mandatory),
 				fmt.Sprintf("%g%%", u.Rollout), strconv.FormatBool(u.Disabled),
 				cmdutil.Truncate(u.Description, 30), u.CreatedAt,
 			}
@@ -386,7 +386,7 @@ Requires --yes to confirm.`,
 		deleted := 0
 		for _, u := range updates {
 			if err := client.DeleteUpdate(c.Context(), u.ID); err != nil {
-				return fmt.Errorf("deleting update %s: %w", u.Label, err)
+				return fmt.Errorf("deleting update %s: %w", u.DisplayLabel(), err)
 			}
 			deleted++
 		}
