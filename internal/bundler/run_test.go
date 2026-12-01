@@ -193,6 +193,9 @@ func TestRunWithExecutor(t *testing.T) {
 			HermesMode: HermesModeOff,
 		}
 
+		// The default output dir is relative to the cwd; keep it out of the source tree.
+		t.Chdir(dir)
+
 		result, err := RunWithExecutor(opts, executor, output.NewTest(io.Discard))
 		require.NoError(t, err)
 
