@@ -184,7 +184,7 @@ type UpdateCreator struct {
 // Update represents a CodePush release in a deployment.
 type Update struct {
 	ID            string         `json:"id"`
-	Label         string         `json:"label"`
+	Label         string         `json:"label"` // the update ID in the v2 API; the "vN" label is UpdateVersion
 	AppVersion    string         `json:"app_version"`
 	Description   string         `json:"description"`
 	Mandatory     bool           `json:"mandatory"`

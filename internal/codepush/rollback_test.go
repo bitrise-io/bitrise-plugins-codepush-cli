@@ -19,11 +19,10 @@ func TestRollback(t *testing.T) {
 			rollbackFunc: func(deploymentID string, req RollbackRequest) (*Update, error) {
 				capturedReq = req
 				capturedDeploymentID = deploymentID
-				return &Update{
-					ID:         "pkg-rolled-back",
-					Label:      "v5",
-					AppVersion: "1.0.0",
-				}, nil
+				return &Update{ID: "pkg-rolled-back", AppVersion: "1.0.0"}, nil
+			},
+			getUpdateFunc: func(updateID string) (*Update, error) {
+				return &Update{ID: updateID, UpdateVersion: "v5", AppVersion: "1.0.0"}, nil
 			},
 		}
 
@@ -143,7 +142,10 @@ func TestRollback(t *testing.T) {
 
 		client := &mockClient{
 			rollbackFunc: func(deploymentID string, req RollbackRequest) (*Update, error) {
-				return &Update{ID: "pkg-rb", Label: "v5", AppVersion: "1.0.0"}, nil
+				return &Update{ID: "pkg-rb", AppVersion: "1.0.0"}, nil
+			},
+			getUpdateFunc: func(updateID string) (*Update, error) {
+				return &Update{ID: updateID, UpdateVersion: "v5", AppVersion: "1.0.0"}, nil
 			},
 		}
 
@@ -162,6 +164,30 @@ func TestRollback(t *testing.T) {
 
 		content := string(data)
 		assert.Contains(t, content, `"label": "v5"`)
+	})
+
+	t.Run("fails without exporting a summary when processing the copy fails", func(t *testing.T) {
+		deployDir := t.TempDir()
+		t.Setenv("BITRISE_DEPLOY_DIR", deployDir)
+
+		client := &mockClient{
+			rollbackFunc: func(deploymentID string, req RollbackRequest) (*Update, error) {
+				return &Update{ID: "pkg-rolled-back"}, nil
+			},
+			getUpdateStatusFunc: func(updateID string) (*UpdateStatus, error) {
+				return &UpdateStatus{UpdateID: updateID, Status: StatusProcessedError, StatusReason: "copy failed"}, nil
+			},
+		}
+
+		opts := &RollbackOptions{
+			AppID:        "app-123",
+			DeploymentID: "00000000-0000-0000-0000-000000000001",
+			Token:        "test-token",
+		}
+
+		_, err := Rollback(context.Background(), client, opts, testOut)
+		assert.NoFileExists(t, filepath.Join(deployDir, "codepush-rollback-summary.json"))
+		assert.EqualError(t, err, "update pkg-rolled-back was created, but waiting for it failed: update processing failed: copy failed")
 	})
 }
 
@@ -234,5 +260,28 @@ func TestResolveUpdateLabel(t *testing.T) {
 
 		_, err := resolveUpdateLabel(context.Background(), client, "dep-456", "v1", testOut)
 		require.Error(t, err)
+	})
+}
+
+func TestWaitForCopy(t *testing.T) {
+	t.Run("reads the update only once it is processed", func(t *testing.T) {
+		statuses := []string{StatusCreated, StatusProcessedValid}
+		statusCalls := 0
+		client := &mockClient{
+			getUpdateStatusFunc: func(updateID string) (*UpdateStatus, error) {
+				assert.Equal(t, "pkg-copy", updateID)
+				status := statuses[statusCalls]
+				statusCalls++
+				return &UpdateStatus{UpdateID: updateID, Status: status}, nil
+			},
+			getUpdateFunc: func(updateID string) (*Update, error) {
+				assert.Equal(t, len(statuses), statusCalls, "update read before processing finished")
+				return &Update{ID: updateID, UpdateVersion: "v7"}, nil
+			},
+		}
+
+		update, err := waitForCopy(context.Background(), client, "pkg-copy", fastPollConfig, testOut)
+		require.NoError(t, err)
+		assert.Equal(t, "v7", update.UpdateVersion)
 	})
 }
